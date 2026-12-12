@@ -89,6 +89,19 @@ log "  TARGET_USE_DOLBY = ${TARGET_USE_DOLBY}"
 log "  SERVERHIVE_MODE  = ${IS_SERVERHIVE} (SYNC_JOBS=${SYNC_JOBS:-auto}, BUILD_JOBS=${BUILD_JOBS:-auto})"
 log "  _JAVA_OPTIONS    = ${_JAVA_OPTIONS}"
 
+# Ensure git identity & git-lfs are configured (prevents repo init prompts & LFS pointer corruption)
+if ! git config --global user.name >/dev/null 2>&1; then
+    git config --global user.name "${DEVICE_MAINTAINER}"
+    log "Configured git user.name=${DEVICE_MAINTAINER}"
+fi
+if ! git config --global user.email >/dev/null 2>&1; then
+    git config --global user.email "${DEVICE_MAINTAINER}@users.noreply.github.com"
+    log "Configured git user.email=${DEVICE_MAINTAINER}@users.noreply.github.com"
+fi
+if command -v git-lfs >/dev/null 2>&1; then
+    git lfs install --skip-repo >/dev/null 2>&1 || true
+fi
+
 mkdir -p "$ROM_DIR"
 cd "$ROM_DIR"
 
@@ -151,11 +164,12 @@ done
 # Step 4: Configure ccache
 if [[ "$USE_CCACHE" == "1" ]] && command -v ccache >/dev/null 2>&1; then
     export USE_CCACHE=1
+    export CCACHE_COMPRESS=1
     export CCACHE_EXEC="$(command -v ccache)"
     export CCACHE_DIR
     mkdir -p "$CCACHE_DIR"
     ccache -M "$CCACHE_SIZE" >/dev/null
-    log "ccache enabled: ${CCACHE_DIR} (max ${CCACHE_SIZE})"
+    log "ccache enabled: ${CCACHE_DIR} (max ${CCACHE_SIZE}, compressed)"
 fi
 
 # Step 5: Export ArrowOS-HK flags & compile
@@ -166,33 +180,37 @@ export DEVICE_MAINTAINER_LINK
 export TZ="${TZ:-Asia/Jakarta}"
 
 log "Sourcing build/envsetup.sh..."
-set +u
+# Disable errexit/nounset/pipefail while sourcing AOSP envsetup.sh & running lunch
+set +euo pipefail
 # shellcheck disable=SC1091
 source build/envsetup.sh
 log "Running lunch arrow_fog-${BUILD_VARIANT}..."
-lunch "arrow_fog-${BUILD_VARIANT}"
+if ! lunch "arrow_fog-${BUILD_VARIANT}"; then
+    err "lunch arrow_fog-${BUILD_VARIANT} failed!"
+    exit 1
+fi
 
 BUILD_CMD="m"
 if [[ "$IS_SERVERHIVE" == "1" ]] && declare -F mka >/dev/null 2>&1; then
     BUILD_CMD="mka"
 fi
 
-if [[ "$CLEAN_BUILD" == "1" ]]; then
+if [[ "$CLEAN_BUILD" == "1" && -d "${ROM_DIR}/out" ]]; then
     log "Running ${BUILD_CMD} clean..."
-    "$BUILD_CMD" clean
-elif [[ "$INSTALLCLEAN" == "1" ]]; then
+    "$BUILD_CMD" clean || { err "${BUILD_CMD} clean failed!"; exit 1; }
+elif [[ "$INSTALLCLEAN" == "1" && -d "${ROM_DIR}/out/target/product/fog" ]]; then
     log "Running ${BUILD_CMD} installclean..."
-    "$BUILD_CMD" installclean
+    "$BUILD_CMD" installclean || { err "${BUILD_CMD} installclean failed!"; exit 1; }
 fi
 
 if [[ "$IS_SERVERHIVE" == "1" || -z "$BUILD_JOBS" ]]; then
     log "Starting compilation: ${BUILD_CMD} ${BUILD_TARGET} (auto thread scaling)..."
-    "$BUILD_CMD" "${BUILD_TARGET}"
+    "$BUILD_CMD" "${BUILD_TARGET}" || { err "Build failed! Check ${ROM_DIR}/out/error.log"; exit 1; }
 else
     log "Starting compilation: ${BUILD_CMD} ${BUILD_TARGET} -j${BUILD_JOBS}..."
-    "$BUILD_CMD" "${BUILD_TARGET}" -j"${BUILD_JOBS}"
+    "$BUILD_CMD" "${BUILD_TARGET}" -j"${BUILD_JOBS}" || { err "Build failed! Check ${ROM_DIR}/out/error.log"; exit 1; }
 fi
-set -u
+set -euo pipefail
 
 # Step 6: Summarize output artifacts
 OUT_DIR="${ROM_DIR}/out/target/product/fog"
@@ -205,8 +223,8 @@ if ls "${OUT_DIR}"/Arrow-*.zip >/dev/null 2>&1; then
         ROM_ZIP="$(ls -t "${OUT_DIR}"/Arrow-*.zip | head -n1)"
         log "Uploading ${ROM_ZIP} to GoFile..."
         GF_SERVER="$(curl -fsSL https://api.gofile.io/servers | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['servers'][0]['name'])")"
-        curl -fL -F "file=@${ROM_ZIP}" "https://${GF_SERVER}.gofile.io/contents/uploadfile"
-        echo ""
+        GF_RESP="$(curl -fL -F "file=@${ROM_ZIP}" "https://${GF_SERVER}.gofile.io/contents/uploadfile")"
+        echo "$GF_RESP" | python3 -c "import sys,json; d=json.load(sys.stdin); print('GOFILE LINK:', d.get('data',{}).get('downloadPage', d))" | tee "${OUT_DIR}/GOFILE_URL.txt"
     fi
 fi
 log "========================================================================"
