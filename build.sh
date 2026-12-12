@@ -22,8 +22,10 @@ USE_CCACHE="${USE_CCACHE:-1}"
 CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache-arrow}"
 CCACHE_SIZE="${CCACHE_SIZE:-30G}"
 
-SYNC_JOBS="${SYNC_JOBS:-$(nproc)}"
-BUILD_JOBS="${BUILD_JOBS:-$(nproc)}"
+SYNC_JOBS="${SYNC_JOBS:-}"                        # empty = auto (recommended on ServerHive)
+BUILD_JOBS="${BUILD_JOBS:-}"                      # empty = auto (no -j flag on ServerHive)
+SERVERHIVE="${SERVERHIVE:-auto}"                  # auto | 1 | 0
+UPLOAD_GOFILE="${UPLOAD_GOFILE:-0}"               # 1 = upload final ROM zip to GoFile
 SKIP_SYNC="${SKIP_SYNC:-0}"                       # 1 = skip repo init & sync
 CLEAN_BUILD="${CLEAN_BUILD:-0}"                   # 1 = m clean before build
 INSTALLCLEAN="${INSTALLCLEAN:-1}"                 # 1 = m installclean before build
@@ -59,6 +61,16 @@ if (( TOTAL_RAM_GB <= 20 && TOTAL_SWAP_GB < 12 )); then
     warn "Recommended: run ./scripts/setup_vps.sh to enable 24GB swap before building."
 fi
 
+# Detect ServerHive / shared bare-metal environment (no -j flags, prefer mka)
+IS_SERVERHIVE=0
+if [[ "$SERVERHIVE" == "1" ]]; then
+    IS_SERVERHIVE=1
+elif [[ "$SERVERHIVE" == "auto" ]]; then
+    if [[ "$(hostname -f 2>/dev/null || hostname)" == *serverhive* ]] || [[ -n "${BYOBU_BACKEND:-}" ]]; then
+        IS_SERVERHIVE=1
+    fi
+fi
+
 # Tune JVM heap so 16GB RAM VPS does not OOM during Metalava / R8 / Soong
 if [[ -z "${_JAVA_OPTIONS:-}" ]]; then
     if (( TOTAL_RAM_GB <= 20 )); then
@@ -74,7 +86,8 @@ log "  ARROW_BRANCH     = ${ARROW_BRANCH}"
 log "  LUNCH TARGET     = arrow_fog-${BUILD_VARIANT}"
 log "  ARROW_GAPPS      = ${ARROW_GAPPS}"
 log "  TARGET_USE_DOLBY = ${TARGET_USE_DOLBY}"
-log "  BUILD_JOBS       = ${BUILD_JOBS} (_JAVA_OPTIONS=${_JAVA_OPTIONS})"
+log "  SERVERHIVE_MODE  = ${IS_SERVERHIVE} (SYNC_JOBS=${SYNC_JOBS:-auto}, BUILD_JOBS=${BUILD_JOBS:-auto})"
+log "  _JAVA_OPTIONS    = ${_JAVA_OPTIONS}"
 
 mkdir -p "$ROM_DIR"
 cd "$ROM_DIR"
@@ -99,10 +112,18 @@ if [[ "$SKIP_SYNC" != "1" ]]; then
     mkdir -p .repo/local_manifests
     cp -f "${SCRIPT_DIR}/local_manifests/fog.xml" .repo/local_manifests/fog.xml
 
-    log "Syncing ArrowOS-HK + fog trees (jobs=${SYNC_JOBS})..."
-    if ! repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j"$SYNC_JOBS"; then
-        warn "Initial repo sync hit a transient error; retrying with -j4..."
-        repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j4
+    if [[ "$IS_SERVERHIVE" == "1" || -z "$SYNC_JOBS" ]]; then
+        log "Syncing ArrowOS-HK + fog trees (auto thread scaling, no -j flag)..."
+        if ! repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync; then
+            warn "Initial repo sync hit a transient error; retrying..."
+            repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync
+        fi
+    else
+        log "Syncing ArrowOS-HK + fog trees (jobs=${SYNC_JOBS})..."
+        if ! repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j"$SYNC_JOBS"; then
+            warn "Initial repo sync hit a transient error; retrying with -j4..."
+            repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j4
+        fi
     fi
 else
     log "SKIP_SYNC=1 set; skipping repo init/sync."
@@ -151,16 +172,26 @@ source build/envsetup.sh
 log "Running lunch arrow_fog-${BUILD_VARIANT}..."
 lunch "arrow_fog-${BUILD_VARIANT}"
 
-if [[ "$CLEAN_BUILD" == "1" ]]; then
-    log "Running m clean..."
-    m clean
-elif [[ "$INSTALLCLEAN" == "1" ]]; then
-    log "Running m installclean..."
-    m installclean
+BUILD_CMD="m"
+if [[ "$IS_SERVERHIVE" == "1" ]] && declare -F mka >/dev/null 2>&1; then
+    BUILD_CMD="mka"
 fi
 
-log "Starting compilation: m ${BUILD_TARGET} -j${BUILD_JOBS}..."
-m "${BUILD_TARGET}" -j"${BUILD_JOBS}"
+if [[ "$CLEAN_BUILD" == "1" ]]; then
+    log "Running ${BUILD_CMD} clean..."
+    "$BUILD_CMD" clean
+elif [[ "$INSTALLCLEAN" == "1" ]]; then
+    log "Running ${BUILD_CMD} installclean..."
+    "$BUILD_CMD" installclean
+fi
+
+if [[ "$IS_SERVERHIVE" == "1" || -z "$BUILD_JOBS" ]]; then
+    log "Starting compilation: ${BUILD_CMD} ${BUILD_TARGET} (auto thread scaling)..."
+    "$BUILD_CMD" "${BUILD_TARGET}"
+else
+    log "Starting compilation: ${BUILD_CMD} ${BUILD_TARGET} -j${BUILD_JOBS}..."
+    "$BUILD_CMD" "${BUILD_TARGET}" -j"${BUILD_JOBS}"
+fi
 set -u
 
 # Step 6: Summarize output artifacts
@@ -170,5 +201,12 @@ log "BUILD SUCCEEDED! Output artifacts in ${OUT_DIR}:"
 ls -lh "${OUT_DIR}"/Arrow-*.zip "${OUT_DIR}"/boot.img "${OUT_DIR}"/vendor_boot.img "${OUT_DIR}"/dtbo.img 2>/dev/null || true
 if ls "${OUT_DIR}"/Arrow-*.zip >/dev/null 2>&1; then
     sha256sum "${OUT_DIR}"/Arrow-*.zip | tee "${OUT_DIR}/SHA256SUMS.txt"
+    if [[ "$UPLOAD_GOFILE" == "1" ]] && command -v curl >/dev/null 2>&1; then
+        ROM_ZIP="$(ls -t "${OUT_DIR}"/Arrow-*.zip | head -n1)"
+        log "Uploading ${ROM_ZIP} to GoFile..."
+        GF_SERVER="$(curl -fsSL https://api.gofile.io/servers | python3 -c "import sys,json; print(json.load(sys.stdin)['data']['servers'][0]['name'])")"
+        curl -fL -F "file=@${ROM_ZIP}" "https://${GF_SERVER}.gofile.io/contents/uploadfile"
+        echo ""
+    fi
 fi
 log "========================================================================"

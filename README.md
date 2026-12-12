@@ -40,7 +40,29 @@ Project bringup lengkap untuk compile dan flash **ArrowOS-HK** (Android 13 / `ar
 
 ---
 
-## 3. Cara Compile di VPS / Linux PC
+## 3. Cara Compile di ServerHive (via Termux) — Direkomendasikan!
+
+ServerHive sudah pre-installed 99% tools AOSP, otomatis berjalan di sesi **Byobu** (aman walau Termux ditutup), dan tidak butuh `sudo`. **Jangan jalankan `scripts/setup_vps.sh` di ServerHive.**
+
+```bash
+# 1. Login SSH dari Termux:
+ssh username@server.serverhive.com -p <PORT>
+
+# 2. Set Git identity & Git Cookies (WAJIB agar tidak kena HTTP 429 dari Google):
+git config --global user.name "Sidikkkkk"
+git config --global user.email "Sidikkkkk@users.noreply.github.com"
+# Lalu buka https://android.googlesource.com -> Generate Password -> paste script cookie-nya di sini
+
+# 3. Clone repo ini dan jalankan build (ServerHive mode otomatis aktif, tanpa flag -j):
+git clone https://github.com/Sidikkkkk/Arrowos_fog.git
+cd Arrowos_fog
+SERVERHIVE=1 UPLOAD_GOFILE=1 ./build.sh
+```
+> **Tips Termux di ServerHive:** Untuk keluar tanpa mematikan build, tekan `Vol Up + 6` (detach Byobu) atau tutup Termux langsung — **jangan ketik `exit` / `Ctrl+D`**.
+
+---
+
+## 4. Cara Compile di VPS Biasa / Linux PC
 
 ```bash
 # 1. Clone project bringup ini di VPS Ubuntu 22.04
@@ -82,7 +104,7 @@ File hasil compile akan berada di `$ROM_DIR/out/target/product/fog/`:
 
 ---
 
-## 4. Cara Flash ke Redmi 10C (`fog` / `rain` / `wind`)
+## 5. Cara Flash ke Redmi 10C (`fog` / `rain` / `wind`)
 
 > **PERINGATAN**: Backup semua data penting terlebih dahulu! Clean flash WAJIB format data.
 
