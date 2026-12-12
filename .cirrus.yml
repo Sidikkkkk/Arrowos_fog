@@ -1,0 +1,30 @@
+# Cirrus CI Pipeline for ArrowOS-HK 13.1 (Redmi 10C / fog)
+# Requires a Cirrus persistent worker / BYO compute instance with >=250GB SSD & >=16GB RAM.
+env:
+  ARROW_BRANCH: arrow-13.1_ext
+  BUILD_VARIANT: userdebug
+  ARROW_GAPPS: "false"
+  TARGET_USE_DOLBY: "false"
+  DEVICE_MAINTAINER: Sidikkkkk
+  DEVICE_MAINTAINER_LINK: https://github.com/Sidikkkkk
+  ROM_DIR: /tmp/arrow-13.1_ext
+  CCACHE_DIR: /tmp/ccache-arrow
+  CCACHE_SIZE: 30G
+
+task:
+  name: Build ArrowOS-HK fog (Vanilla)
+  timeout_in: 120m
+  persistent_worker:
+    labels:
+      os: linux
+      arch: amd64
+  setup_script:
+    - chmod +x build.sh scripts/setup_vps.sh
+    - ./scripts/setup_vps.sh
+  build_script:
+    - ./build.sh
+  artifacts:
+    rom_artifacts:
+      path: "/tmp/arrow-13.1_ext/out/target/product/fog/Arrow-*.zip"
+    images_artifacts:
+      path: "/tmp/arrow-13.1_ext/out/target/product/fog/{boot,vendor_boot,dtbo}.img"

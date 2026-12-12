@@ -1,0 +1,174 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# One-Click ArrowOS-HK 13.1 Builder for Xiaomi Redmi 10C (fog / rain / wind)
+# Source: https://github.com/ArrowOS-HK (branch: arrow-13.1_ext)
+# Default Variant: Vanilla (ARROW_GAPPS=false), Prebuilt Kernel 4.19
+# ==============================================================================
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# ---- Build Configuration (override via environment variables) ----------------
+ROM_DIR="${ROM_DIR:-$HOME/arrow-13.1_ext}"
+ARROW_BRANCH="${ARROW_BRANCH:-arrow-13.1_ext}"
+BUILD_VARIANT="${BUILD_VARIANT:-userdebug}"       # user | userdebug | eng
+BUILD_TARGET="${BUILD_TARGET:-bacon}"             # bacon | otapackage
+ARROW_GAPPS="${ARROW_GAPPS:-false}"               # false = Vanilla, true = GApps
+TARGET_USE_DOLBY="${TARGET_USE_DOLBY:-false}"     # true = include vendor/lunaris/dolby
+DEVICE_MAINTAINER="${DEVICE_MAINTAINER:-Sidikkkkk}"
+DEVICE_MAINTAINER_LINK="${DEVICE_MAINTAINER_LINK:-https://github.com/Sidikkkkk}"
+
+USE_CCACHE="${USE_CCACHE:-1}"
+CCACHE_DIR="${CCACHE_DIR:-$HOME/.ccache-arrow}"
+CCACHE_SIZE="${CCACHE_SIZE:-30G}"
+
+SYNC_JOBS="${SYNC_JOBS:-$(nproc)}"
+BUILD_JOBS="${BUILD_JOBS:-$(nproc)}"
+SKIP_SYNC="${SKIP_SYNC:-0}"                       # 1 = skip repo init & sync
+CLEAN_BUILD="${CLEAN_BUILD:-0}"                   # 1 = m clean before build
+INSTALLCLEAN="${INSTALLCLEAN:-1}"                 # 1 = m installclean before build
+# ------------------------------------------------------------------------------
+
+log()  { printf '\033[1;32m[arrow-fog]\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33m[warn]\033[0m      %s\n' "$*"; }
+err()  { printf '\033[1;31m[error]\033[0m     %s\n' "$*" >&2; }
+
+if [[ "$(uname -m)" != "x86_64" ]]; then
+    err "This script must be executed on an x86_64 Linux build host (detected: $(uname -m))."
+    exit 1
+fi
+
+if [[ -x "${SCRIPT_DIR}/scripts/precheck.sh" ]]; then
+    log "Running pre-flight bringup validation..."
+    "${SCRIPT_DIR}/scripts/precheck.sh"
+fi
+
+for cmd in repo git rsync python3; do
+    if ! command -v "$cmd" >/dev/null 2>&1; then
+        err "Missing required command '$cmd'. Run ./scripts/setup_vps.sh first."
+        exit 1
+    fi
+done
+
+TOTAL_RAM_GB="$(awk '/MemTotal/ {printf "%.0f", $2/1024/1024}' /proc/meminfo)"
+TOTAL_SWAP_GB="$(awk '/SwapTotal/ {printf "%.0f", $2/1024/1024}' /proc/meminfo)"
+log "Host: $(nproc) vCPU | ${TOTAL_RAM_GB} GB RAM | ${TOTAL_SWAP_GB} GB Swap"
+
+if (( TOTAL_RAM_GB <= 20 && TOTAL_SWAP_GB < 12 )); then
+    warn "RAM is ${TOTAL_RAM_GB} GB with only ${TOTAL_SWAP_GB} GB swap. Risk of OOM!"
+    warn "Recommended: run ./scripts/setup_vps.sh to enable 24GB swap before building."
+fi
+
+# Tune JVM heap so 16GB RAM VPS does not OOM during Metalava / R8 / Soong
+if [[ -z "${_JAVA_OPTIONS:-}" ]]; then
+    if (( TOTAL_RAM_GB <= 20 )); then
+        export _JAVA_OPTIONS="-Xmx6g"
+    else
+        export _JAVA_OPTIONS="-Xmx10g"
+    fi
+fi
+
+log "Configuration:"
+log "  ROM_DIR          = ${ROM_DIR}"
+log "  ARROW_BRANCH     = ${ARROW_BRANCH}"
+log "  LUNCH TARGET     = arrow_fog-${BUILD_VARIANT}"
+log "  ARROW_GAPPS      = ${ARROW_GAPPS}"
+log "  TARGET_USE_DOLBY = ${TARGET_USE_DOLBY}"
+log "  BUILD_JOBS       = ${BUILD_JOBS} (_JAVA_OPTIONS=${_JAVA_OPTIONS})"
+
+mkdir -p "$ROM_DIR"
+cd "$ROM_DIR"
+
+# Step 1: Repo init & local manifest
+if [[ "$SKIP_SYNC" != "1" ]]; then
+    if [[ ! -d ".repo" ]]; then
+        log "Initializing ArrowOS-HK manifest (branch: ${ARROW_BRANCH})..."
+        repo init --depth=1 \
+            -u https://github.com/ArrowOS-HK/android_manifest.git \
+            -b "$ARROW_BRANCH" \
+            --git-lfs
+    else
+        log "Existing .repo detected; refreshing manifest branch ${ARROW_BRANCH}..."
+        repo init --depth=1 \
+            -u https://github.com/ArrowOS-HK/android_manifest.git \
+            -b "$ARROW_BRANCH" \
+            --git-lfs
+    fi
+
+    log "Installing local_manifests/fog.xml..."
+    mkdir -p .repo/local_manifests
+    cp -f "${SCRIPT_DIR}/local_manifests/fog.xml" .repo/local_manifests/fog.xml
+
+    log "Syncing ArrowOS-HK + fog trees (jobs=${SYNC_JOBS})..."
+    if ! repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j"$SYNC_JOBS"; then
+        warn "Initial repo sync hit a transient error; retrying with -j4..."
+        repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j4
+    fi
+else
+    log "SKIP_SYNC=1 set; skipping repo init/sync."
+fi
+
+# Step 2: Sync our adapted ArrowOS-HK device tree into ROM_DIR
+log "Installing adapted ArrowOS-HK device tree -> device/xiaomi/fog..."
+mkdir -p "${ROM_DIR}/device/xiaomi/fog"
+rsync -a --delete "${SCRIPT_DIR}/device/xiaomi/fog/" "${ROM_DIR}/device/xiaomi/fog/"
+
+# Step 3: Remove conflicting Pixel kernel headers Android.bp
+if [[ -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp" ]]; then
+    log "Removing conflicting hardware/google/pixel/kernel_headers/Android.bp..."
+    rm -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp"
+fi
+
+# Verify required fog trees exist before starting build
+for req_dir in "device/xiaomi/fog" "vendor/xiaomi/fog" "device/xiaomi/fog-kernel" "hardware/xiaomi"; do
+    if [[ ! -d "${ROM_DIR}/${req_dir}" ]]; then
+        err "Required tree missing: ${ROM_DIR}/${req_dir}"
+        exit 1
+    fi
+done
+
+# Step 4: Configure ccache
+if [[ "$USE_CCACHE" == "1" ]] && command -v ccache >/dev/null 2>&1; then
+    export USE_CCACHE=1
+    export CCACHE_EXEC="$(command -v ccache)"
+    export CCACHE_DIR
+    mkdir -p "$CCACHE_DIR"
+    ccache -M "$CCACHE_SIZE" >/dev/null
+    log "ccache enabled: ${CCACHE_DIR} (max ${CCACHE_SIZE})"
+fi
+
+# Step 5: Export ArrowOS-HK flags & compile
+export ARROW_GAPPS
+export TARGET_USE_DOLBY
+export DEVICE_MAINTAINER
+export DEVICE_MAINTAINER_LINK
+export TZ="${TZ:-Asia/Jakarta}"
+
+log "Sourcing build/envsetup.sh..."
+set +u
+# shellcheck disable=SC1091
+source build/envsetup.sh
+log "Running lunch arrow_fog-${BUILD_VARIANT}..."
+lunch "arrow_fog-${BUILD_VARIANT}"
+
+if [[ "$CLEAN_BUILD" == "1" ]]; then
+    log "Running m clean..."
+    m clean
+elif [[ "$INSTALLCLEAN" == "1" ]]; then
+    log "Running m installclean..."
+    m installclean
+fi
+
+log "Starting compilation: m ${BUILD_TARGET} -j${BUILD_JOBS}..."
+m "${BUILD_TARGET}" -j"${BUILD_JOBS}"
+set -u
+
+# Step 6: Summarize output artifacts
+OUT_DIR="${ROM_DIR}/out/target/product/fog"
+log "========================================================================"
+log "BUILD SUCCEEDED! Output artifacts in ${OUT_DIR}:"
+ls -lh "${OUT_DIR}"/Arrow-*.zip "${OUT_DIR}"/boot.img "${OUT_DIR}"/vendor_boot.img "${OUT_DIR}"/dtbo.img 2>/dev/null || true
+if ls "${OUT_DIR}"/Arrow-*.zip >/dev/null 2>&1; then
+    sha256sum "${OUT_DIR}"/Arrow-*.zip | tee "${OUT_DIR}/SHA256SUMS.txt"
+fi
+log "========================================================================"

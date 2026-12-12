@@ -1,0 +1,137 @@
+name: ArrowOS-HK fog Bringup & Build
+
+on:
+  push:
+    branches: [ main, master, arrow-13.1_ext ]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      arrow_branch:
+        description: "ArrowOS-HK manifest branch"
+        required: true
+        default: "arrow-13.1_ext"
+        type: choice
+        options:
+          - arrow-13.1_ext
+          - arrow-13.1
+      build_variant:
+        description: "Android build variant"
+        required: true
+        default: "userdebug"
+        type: choice
+        options:
+          - userdebug
+          - user
+          - eng
+      arrow_gapps:
+        description: "Include GApps (false = Vanilla)"
+        required: true
+        default: false
+        type: boolean
+      use_dolby:
+        description: "Include Lunaris Dolby (arrow-13.1_ext)"
+        required: true
+        default: false
+        type: boolean
+      clean_build:
+        description: "Run m clean before compiling"
+        required: false
+        default: false
+        type: boolean
+      upload_release:
+        description: "Upload built ROM ZIP + boot/vendor_boot/dtbo to GitHub Releases"
+        required: false
+        default: true
+        type: boolean
+
+jobs:
+  validate:
+    name: Validate Device Tree, Manifest & Scripts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout bringup repo
+        uses: actions/checkout@v4
+
+      - name: Validate XML files (local_manifests & VINTF & overlays)
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+          xml_files = sorted(pathlib.Path('.').rglob('*.xml'))
+          assert xml_files, "No XML files found"
+          bad = []
+          for p in xml_files:
+              try:
+                  ET.parse(p)
+              except Exception as e:
+                  bad.append((str(p), str(e)))
+          if bad:
+              for f, err in bad:
+                  print(f"XML ERROR: {f}: {err}")
+              sys.exit(1)
+          print(f"OK: {len(xml_files)} XML files parsed cleanly.")
+          PY
+
+      - name: Validate shell scripts syntax
+        run: |
+          bash -n build.sh
+          bash -n scripts/setup_vps.sh
+          bash -n device/xiaomi/fog/vendorsetup.sh
+
+      - name: Validate ArrowOS-HK device tree invariants
+        run: |
+          test -f device/xiaomi/fog/arrow_fog.mk
+          test ! -f device/xiaomi/fog/lineage_fog.mk
+          test ! -d device/xiaomi/fog/overlay/LineageSDKFog
+          test ! -d device/xiaomi/fog/overlay/ApertureFog
+          grep -q 'vendor/arrow/config/common.mk' device/xiaomi/fog/arrow_fog.mk
+          grep -q 'PRODUCT_NAME := arrow_fog' device/xiaomi/fog/arrow_fog.mk
+          grep -q 'arrow_fog.mk' device/xiaomi/fog/AndroidProducts.mk
+          grep -q 'TARGET_FORCE_PREBUILT_KERNEL := true' device/xiaomi/fog/BoardConfig.mk
+          grep -q 'device/qcom/sepolicy_vndr-legacy-um/SEPolicy.mk' device/xiaomi/fog/BoardConfig.mk
+          grep -q 'device/xiaomi/fog-kernel/vendor-modules' device/xiaomi/fog/device.mk
+          grep -q 'AntHalService' device/xiaomi/fog/device.mk
+          ! grep -q 'AntHalService-Soong' device/xiaomi/fog/device.mk
+          grep -q 'prebuilt-with-sdcardfs' local_manifests/fog.xml
+          echo "All ArrowOS-HK fog tree invariants verified."
+
+  build-rom:
+    name: Build ArrowOS-HK ROM (Self-Hosted x86_64 Runner >=250GB Disk)
+    needs: validate
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: [ self-hosted, linux, x64 ]
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout bringup repo
+        uses: actions/checkout@v4
+
+      - name: Build ArrowOS-HK for Redmi 10C (fog)
+        env:
+          ARROW_BRANCH: ${{ inputs.arrow_branch }}
+          BUILD_VARIANT: ${{ inputs.build_variant }}
+          ARROW_GAPPS: ${{ inputs.arrow_gapps }}
+          TARGET_USE_DOLBY: ${{ inputs.use_dolby }}
+          CLEAN_BUILD: ${{ inputs.clean_build && '1' || '0' }}
+          ROM_DIR: ${{ env.ROM_DIR || '/mnt/arrow-13.1_ext' }}
+        run: |
+          chmod +x build.sh scripts/setup_vps.sh
+          ./build.sh
+
+      - name: Publish Release Artifacts
+        if: ${{ inputs.upload_release }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: arrow-fog-${{ github.run_number }}
+          name: ArrowOS-HK (${{ inputs.arrow_branch }}) - Redmi 10C (fog) #${{ github.run_number }}
+          body: |
+            Automated ArrowOS-HK build for **Xiaomi Redmi 10C (`fog`/`rain`/`wind`)**.
+            - Branch: `${{ inputs.arrow_branch }}`
+            - Variant: `${{ inputs.build_variant }}`
+            - GApps: `${{ inputs.arrow_gapps }}`
+            - Dolby: `${{ inputs.use_dolby }}`
+          files: |
+            /mnt/arrow-13.1_ext/out/target/product/fog/Arrow-*.zip
+            /mnt/arrow-13.1_ext/out/target/product/fog/SHA256SUMS.txt
+            /mnt/arrow-13.1_ext/out/target/product/fog/boot.img
+            /mnt/arrow-13.1_ext/out/target/product/fog/vendor_boot.img
+            /mnt/arrow-13.1_ext/out/target/product/fog/dtbo.img

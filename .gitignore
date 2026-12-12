@@ -1,0 +1,9 @@
+.DS_Store
+*.swp
+*.swo
+*.log
+out/
+.repo/
+*.zip
+*.img
+SHA256SUMS.txt

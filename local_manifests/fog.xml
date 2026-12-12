@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <!--
+    Local manifest for Redmi 10C / Redmi 10 Power / Redmi 10 India (fog/rain/wind)
+    Target ROM: ArrowOS-HK (arrow-13.1_ext) - Android 13
+
+    Note: The adapted ArrowOS-HK device tree (device/xiaomi/fog) is bundled inside
+    this repository and installed automatically by build.sh / CI workflows.
+    If you push device/xiaomi/fog to your own GitHub repo later, you may uncomment
+    the project entry below.
+  -->
+
+  <remote name="fog-github" fetch="https://github.com" />
+
+  <!-- Adapted Device Tree (uncomment if hosted in a standalone repo) -->
+  <!--
+  <project path="device/xiaomi/fog"
+           name="Sidikkkkk/android_device_xiaomi_fog"
+           remote="fog-github"
+           revision="arrow-13.1_ext"
+           clone-depth="1" />
+  -->
+
+  <!-- Proprietary Vendor Blobs (Redmi 10C / fog - Android 13) -->
+  <project path="vendor/xiaomi/fog"
+           name="alternoegraha/vendor_xiaomi_fog"
+           remote="fog-github"
+           revision="thirteen"
+           clone-depth="1" />
+
+  <!-- Prebuilt Kernel 4.19 + DTB + DTBO + Kernel Headers (sdcardfs enabled for A13) -->
+  <project path="device/xiaomi/fog-kernel"
+           name="alternoegraha/device_xiaomi_fog-kernel"
+           remote="fog-github"
+           revision="prebuilt-with-sdcardfs"
+           clone-depth="1" />
+
+  <!-- Xiaomi Hardware HALs (Fingerprint 2.3, Light AIDL, Power libperfmgr, IFAA) -->
+  <project path="hardware/xiaomi"
+           name="LineageOS/android_hardware_xiaomi"
+           remote="fog-github"
+           revision="lineage-20"
+           clone-depth="1" />
+</manifest>
