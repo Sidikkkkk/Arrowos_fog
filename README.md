@@ -44,7 +44,7 @@ Project bringup lengkap untuk compile dan flash **ArrowOS-HK** (Android 13 / `ar
 
 ```bash
 # 1. Clone project bringup ini di VPS Ubuntu 22.04
-git clone <URL_REPO_INI> Arrowos_fog
+git clone https://github.com/Sidikkkkk/Arrowos_fog.git
 cd Arrowos_fog
 
 # 2. Install dependencies, repo tool, dan auto-setup Swap 24GB (untuk VPS 16GB)
