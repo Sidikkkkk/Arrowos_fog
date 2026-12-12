@@ -152,10 +152,16 @@ if [[ -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp" ]]; then
     log "Removing conflicting hardware/google/pixel/kernel_headers/Android.bp..."
     rm -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp"
 fi
-if [[ -d "${ROM_DIR}/hardware/xiaomi/vibrator" ]]; then
-    log "Removing unused hardware/xiaomi/vibrator (libc++fs vendor variant not in ArrowOS-HK)..."
-    rm -rf "${ROM_DIR}/hardware/xiaomi/vibrator"
-fi
+for unused_dir in \
+    hardware/xiaomi/vibrator \
+    hardware/xiaomi/megvii \
+    hardware/xiaomi/hidl/powershare \
+    hardware/xiaomi/sensors; do
+    if [[ -d "${ROM_DIR}/${unused_dir}" ]]; then
+        log "Removing unused ${unused_dir} (conflicts/unused on ArrowOS-HK fog)..."
+        rm -rf "${ROM_DIR}/${unused_dir}"
+    fi
+done
 
 # Verify required fog trees exist before starting build
 for req_dir in "device/xiaomi/fog" "vendor/xiaomi/fog" "device/xiaomi/fog-kernel" "hardware/xiaomi"; do
