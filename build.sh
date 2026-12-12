@@ -147,10 +147,14 @@ log "Installing adapted ArrowOS-HK device tree -> device/xiaomi/fog..."
 mkdir -p "${ROM_DIR}/device/xiaomi/fog"
 rsync -a --delete "${SCRIPT_DIR}/device/xiaomi/fog/" "${ROM_DIR}/device/xiaomi/fog/"
 
-# Step 3: Remove conflicting Pixel kernel headers Android.bp
+# Step 3: Remove conflicting Pixel kernel headers & unused hardware/xiaomi/vibrator
 if [[ -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp" ]]; then
     log "Removing conflicting hardware/google/pixel/kernel_headers/Android.bp..."
     rm -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp"
+fi
+if [[ -d "${ROM_DIR}/hardware/xiaomi/vibrator" ]]; then
+    log "Removing unused hardware/xiaomi/vibrator (libc++fs vendor variant not in ArrowOS-HK)..."
+    rm -rf "${ROM_DIR}/hardware/xiaomi/vibrator"
 fi
 
 # Verify required fog trees exist before starting build
