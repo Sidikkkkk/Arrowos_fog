@@ -6,7 +6,7 @@ vendor.bluetooth.soc=cherokee
 
 # Camera
 camera.disable_zsl_mode=true
-persist.vendor.camera.privapp.list=org.codeaurora.snapcam,com.android.camera,com.android.camera2,com.google.camera,com.google.android.apps.cameralite
+persist.vendor.camera.privapp.list=com.android.camera,com.android.camera2,com.google.android.apps.cameralite
 
 # Charger
 ro.charger.disable_init_blank=true
