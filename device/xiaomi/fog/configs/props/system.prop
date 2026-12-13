@@ -15,9 +15,20 @@ ro.charger.enable_suspend=true
 # CNE
 persist.cne.feature=1
 
-# Display
+# Display & Blur (Glass QS + Smooth UI)
 debug.sf.enable_hwc_vds=0
-debug.sf.auto_latch_unsignaled=0
+debug.sf.auto_latch_unsignaled=1
+debug.sf.latch_unsignaled=1
+debug.sf.enable_adpf_cpu_hint=true
+ro.sf.blurs_are_expensive=1
+persist.sys.sf.disable_blurs=0
+ro.launcher.blur.appLaunch=true
+
+# Memory & Background Services
+ro.config.max_starting_bg=8
+ro.vendor.qti.sys.fw.bservice_enable=true
+ro.vendor.qti.sys.fw.bservice_limit=5
+ro.vendor.qti.sys.fw.bservice_age=5000
 
 # DPM
 persist.dpm.feature=1

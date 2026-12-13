@@ -1,6 +1,7 @@
 # Audio
 audio_para_version=C3Q-Audiopara-V01-20211102
 audio.deep_buffer.media=true
+audio.offload.disable=true
 audio.offload.min.duration.secs=30
 audio.sys.offload.pstimeout.secs=3
 ro.config.vc_call_vol_steps=11
@@ -36,12 +37,17 @@ bluetooth.profile.vcp.controller.enabled?=true
 # FUSE passthrough
 persist.sys.fuse.passthrough.enable=true
 
-# Low memory killer daemon
+# Low memory killer daemon (balanced multitasking for 4GB RAM + ZRAM)
+ro.lmk.use_psi=true
+ro.lmk.use_minfree_levels=false
 ro.lmk.kill_heaviest_task=true
-ro.lmk.thrashing_limit=50
-ro.lmk.thrashing_limit_decay=25
-ro.lmk.psi_complete_stall_ms=80
-ro.lmk.psi_partial_stall_ms=50
+ro.lmk.kill_timeout_ms=100
+ro.lmk.thrashing_limit=100
+ro.lmk.thrashing_limit_decay=10
+ro.lmk.swap_free_low_percentage=10
+ro.lmk.psi_complete_stall_ms=150
+ro.lmk.psi_partial_stall_ms=70
+ro.lmk.downgrade_pressure=60
 
 # Phantom process monitoring
 sys.fflag.override.settings_enable_monitor_phantom_procs=false

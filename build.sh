@@ -14,7 +14,7 @@ ARROW_BRANCH="${ARROW_BRANCH:-arrow-13.1_ext}"
 BUILD_VARIANT="${BUILD_VARIANT:-userdebug}"       # user | userdebug | eng
 BUILD_TARGET="${BUILD_TARGET:-bacon}"             # bacon | otapackage
 ARROW_GAPPS="${ARROW_GAPPS:-false}"               # false = Vanilla, true = GApps
-TARGET_USE_DOLBY="${TARGET_USE_DOLBY:-false}"     # true = include vendor/lunaris/dolby
+TARGET_USE_DOLBY="${TARGET_USE_DOLBY:-true}"      # true = include vendor/lunaris/dolby (SW DAP headset-safe)
 DEVICE_MAINTAINER="${DEVICE_MAINTAINER:-Sidikkkkk}"
 DEVICE_MAINTAINER_LINK="${DEVICE_MAINTAINER_LINK:-https://github.com/Sidikkkkk}"
 

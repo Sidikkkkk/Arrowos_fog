@@ -69,7 +69,35 @@ print("OK: All $(LOCAL_PATH) and $(DEVICE_PATH) references exist.")
 PY
 pass "All local device.mk / BoardConfig.mk file paths exist"
 
-# 4. ArrowOS-HK tree invariants
+# 4. Validate powerhint.json & prop value length (<= 91 bytes)
+python3 - <<'PY'
+import json, pathlib, sys
+data = json.load(open("device/xiaomi/fog/configs/powerhint.json"))
+nodes = {n["Name"]: set(n["Values"]) for n in data["Nodes"]}
+for idx, act in enumerate(data["Actions"]):
+    if act["Node"] not in nodes or act["Value"] not in nodes[act["Node"]]:
+        print(f"POWERHINT ERROR at action #{idx}: {act}", file=sys.stderr)
+        sys.exit(1)
+for p in sorted(pathlib.Path("device/xiaomi/fog/configs/props").glob("*.prop")):
+    seen = {}
+    for i, line in enumerate(p.read_text().splitlines(), 1):
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, v = s.split("=", 1)
+        k_clean = k.rstrip("?")
+        if len(v.encode("utf-8")) > 91:
+            print(f"PROP TOO LONG: {p}:{i} {k} ({len(v.encode('utf-8'))}B > 91B)", file=sys.stderr)
+            sys.exit(1)
+        if k_clean in seen:
+            print(f"DUPLICATE PROP: {p}:{i} {k_clean}", file=sys.stderr)
+            sys.exit(1)
+        seen[k_clean] = i
+print("OK: powerhint.json & all *.prop files validated cleanly.")
+PY
+pass "powerhint.json & *.prop files valid"
+
+# 5. ArrowOS-HK tree invariants
 [[ -f "device/xiaomi/fog/arrow_fog.mk" ]] || fail "Missing arrow_fog.mk"
 [[ ! -f "device/xiaomi/fog/lineage_fog.mk" ]] || fail "Stale lineage_fog.mk still present"
 [[ ! -d "device/xiaomi/fog/overlay/LineageSDKFog" ]] || fail "Stale LineageSDKFog overlay still present"

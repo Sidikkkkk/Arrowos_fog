@@ -15,7 +15,7 @@ $(call inherit-product, vendor/arrow/config/common.mk)
 # ArrowOS-HK Device Flags
 TARGET_BOOT_ANIMATION_RES := 720
 TARGET_FACE_UNLOCK_SUPPORTED := true
-TARGET_USE_DOLBY ?= false
+TARGET_USE_DOLBY ?= true
 
 # Maintainer Info
 DEVICE_MAINTAINER ?= Sidikkkkk
