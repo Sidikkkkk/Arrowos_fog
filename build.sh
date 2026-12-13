@@ -164,7 +164,11 @@ for unused_dir in \
 done
 
 # Verify required fog trees exist before starting build
-for req_dir in "device/xiaomi/fog" "vendor/xiaomi/fog" "device/xiaomi/fog-kernel" "hardware/xiaomi"; do
+REQ_DIRS=("device/xiaomi/fog" "vendor/xiaomi/fog" "device/xiaomi/fog-kernel" "hardware/xiaomi")
+if [[ "$TARGET_USE_DOLBY" == "true" ]]; then
+    REQ_DIRS+=("vendor/lunaris/dolby")
+fi
+for req_dir in "${REQ_DIRS[@]}"; do
     if [[ ! -d "${ROM_DIR}/${req_dir}" ]]; then
         err "Required tree missing: ${ROM_DIR}/${req_dir}"
         exit 1

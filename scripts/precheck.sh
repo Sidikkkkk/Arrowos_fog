@@ -112,13 +112,42 @@ grep -q 'TARGET_KERNEL_VERSION := 4.19' device/xiaomi/fog/BoardConfig.mk || fail
 grep -q 'ARROW_GAPPS' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing ARROW_GAPPS check"
 grep -q 'device/qcom/sepolicy_vndr-legacy-um/SEPolicy.mk' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing ArrowOS sepolicy_vndr-legacy-um"
 grep -q 'device/xiaomi/fog-kernel/vendor-modules' device/xiaomi/fog/device.mk || fail "device.mk missing prebuilt vendor-modules copy"
+grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/fog/device.mk || fail "device.mk missing 4GB Dalvik heap config"
 grep -q 'AntHalService' device/xiaomi/fog/device.mk || fail "device.mk missing AntHalService"
 ! grep -q 'AntHalService-Soong' device/xiaomi/fog/device.mk || fail "device.mk still has Lineage-only AntHalService-Soong"
 ! grep -rnI -E 'vendor/lineage|lineage_fog|LineageSDKFog|ApertureFog' device/xiaomi/fog/ || fail "Found stale Lineage references in device/xiaomi/fog"
 grep -q 'prebuilt-with-sdcardfs' local_manifests/fog.xml || fail "local_manifests/fog.xml missing prebuilt-with-sdcardfs"
-pass "All ArrowOS-HK device tree invariants passed"
 
-# 5. Optional live remote check (uses raw.githubusercontent.com / git ls-remote to avoid API rate limits)
+# 6. Dolby, Glass Blur, & 4GB ZRAM invariants
+python3 - <<'PY'
+import pathlib, sys, xml.etree.ElementTree as ET
+amk_lines = [l.strip() for l in pathlib.Path("device/xiaomi/fog/arrow_fog.mk").read_text().splitlines() if l.strip() and not l.strip().startswith("#")]
+amk = "\n".join(amk_lines)
+i_dolby = amk.find("TARGET_USE_DOLBY ?= true")
+i_common = amk.find("vendor/arrow/config/common.mk")
+if i_dolby == -1 or i_common == -1 or i_dolby > i_common:
+    print("ERROR: TARGET_USE_DOLBY must be set BEFORE inheriting vendor/arrow/config/common.mk in arrow_fog.mk", file=sys.stderr)
+    sys.exit(1)
+sysprop = pathlib.Path("device/xiaomi/fog/configs/props/system.prop").read_text()
+if "ro.launcher.blur.appLaunch=" in sysprop:
+    print("ERROR: ro.launcher.blur.appLaunch in system.prop conflicts with vendor/arrow/config/props.mk", file=sys.stderr)
+    sys.exit(1)
+ae_root = ET.parse("device/xiaomi/fog/configs/audio/audio_effects.xml").getroot()
+ns = {"a": "http://schemas.android.com/audio/audio_effects_conf/v2_0"}
+lib_paths = {el.attrib.get("path", "") for el in ae_root.findall(".//a:library", ns)}
+if "libswdap_v3_6.so" not in lib_paths or "libhwdap_v3_6.so" in lib_paths:
+    print(f"ERROR: audio_effects.xml must register SW-only libswdap_v3_6.so (found: {sorted(lib_paths)})", file=sys.stderr)
+    sys.exit(1)
+PY
+grep -q 'TARGET_USE_DOLBY ?= true' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing TARGET_USE_DOLBY ?= true"
+grep -q 'dolby_framework_compatibility_matrix.xml' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing Dolby VINTF framework compatibility matrix"
+grep -q 'media_codecs_dolby_audio.xml' device/xiaomi/fog/configs/media/media_codecs.xml || fail "media_codecs.xml missing media_codecs_dolby_audio.xml"
+grep -q 'ro.surface_flinger.supports_background_blur=1' device/xiaomi/fog/configs/props/vendor.prop || fail "vendor.prop missing background blur prop"
+grep -q 'zramsize=4294967296' device/xiaomi/fog/rootdir/etc/fstab.zram || fail "fstab.zram missing 4GB ZRAM size"
+grep -q 'comp_algorithm lz4' device/xiaomi/fog/rootdir/etc/init.target.rc || fail "init.target.rc missing LZ4 ZRAM comp_algorithm"
+pass "All ArrowOS-HK device tree, Dolby, Blur, and 4GB RAM invariants passed"
+
+# 7. Optional live remote check (uses raw.githubusercontent.com / git ls-remote to avoid API rate limits)
 if [[ "$ONLINE" == "1" ]]; then
     python3 - <<'PY'
 import subprocess, sys, xml.etree.ElementTree as ET
