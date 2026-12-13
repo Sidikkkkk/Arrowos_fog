@@ -151,6 +151,7 @@ grep -q 'vendor_sysfs_graphics' device/xiaomi/fog/sepolicy/vendor/platform_app.t
 grep -q 'sde-crtc-0/measured_fps' device/xiaomi/fog/rootdir/etc/init.target.rc || fail "init.target.rc missing measured_fps permissions"
 grep -q 'sched_boost 0' device/xiaomi/fog/rootdir/etc/init.qcom.power.rc || fail "init.qcom.power.rc missing post-boot sched_boost reset"
 [[ -s "device/xiaomi/fog/overlay/SettingsFog/res/drawable-nodpi/hk_about_device_image.png" ]] || fail "Missing Redmi 10C hk_about_device_image.png overlay"
+grep -q 'BUILD_VARIANT="${BUILD_VARIANT:-user}"' build.sh || fail "build.sh default BUILD_VARIANT is not user"
 grep -q 'zramsize=4294967296' device/xiaomi/fog/rootdir/etc/fstab.zram || fail "fstab.zram missing 4GB ZRAM size"
 grep -q 'comp_algorithm lz4' device/xiaomi/fog/rootdir/etc/init.target.rc || fail "init.target.rc missing LZ4 ZRAM comp_algorithm"
 pass "All ArrowOS-HK device tree, Dolby, Blur, About Phone, FPS, and 4GB RAM invariants passed"

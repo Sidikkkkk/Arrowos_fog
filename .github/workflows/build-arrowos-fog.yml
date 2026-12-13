@@ -17,11 +17,11 @@ on:
       build_variant:
         description: "Android build variant"
         required: true
-        default: "userdebug"
+        default: "user"
         type: choice
         options:
-          - userdebug
           - user
+          - userdebug
           - eng
       arrow_gapps:
         description: "Include GApps (false = Vanilla)"
@@ -31,7 +31,7 @@ on:
       use_dolby:
         description: "Include Lunaris Dolby (arrow-13.1_ext)"
         required: true
-        default: false
+        default: true
         type: boolean
       clean_build:
         description: "Run m clean before compiling"

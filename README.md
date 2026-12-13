@@ -81,7 +81,7 @@ tmux new -s arrow
 ### Opsi Kustomisasi Build
 
 ```bash
-# Default (Vanilla + arrow-13.1_ext + userdebug):
+# Default (Vanilla + arrow-13.1_ext + user):
 ./build.sh
 
 # Vanilla + Lunaris Dolby:
