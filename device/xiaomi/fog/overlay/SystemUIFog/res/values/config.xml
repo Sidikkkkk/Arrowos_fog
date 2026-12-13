@@ -41,4 +41,8 @@
     <!-- Respect drawable/rounded.xml intrinsic size for multiple radius corner path customization -->
     <bool name="config_roundedCornerMultipleRadius">true</bool>
 
+    <!-- Internal screen recorder: 60fps with AVC High/Main profile 4.2 (SM6225 supports 1080p60) -->
+    <integer name="config_screenRecorderMaxFramerate">60</integer>
+    <string name="config_screenRecorderAVCProfileLevel" translatable="false">4.2</string>
+
 </resources>

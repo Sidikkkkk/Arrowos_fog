@@ -32,6 +32,9 @@ on enable-low-power
 on property:sys.boot_completed=1
     trigger enable-low-power
 
+    # End boot-time sched_boost so idle tasks stay on LITTLE cores (cooler & better battery)
+    write /proc/sys/kernel/sched_boost 0
+
     # Balanced VM & ZRAM tuning for 4GB RAM multitasking (low overhead, stays cool)
     write /proc/sys/vm/dirty_expire_centisecs 3000
     write /proc/sys/vm/dirty_ratio 15
@@ -84,9 +87,10 @@ on property:sys.boot_completed=1
     write /dev/cpuctl/rt/cpu.shares 20480
     write /dev/cpuctl/top-app/cpu.shares 20480
 
-    # Runtime fs tuning
+    # Runtime fs tuning (low I/O accounting overhead on UFS 2.2)
     write /sys/block/sda/queue/nr_requests 128
-    write /sys/block/sda/queue/iostats 1
+    write /sys/block/sda/queue/iostats 0
+    write /sys/block/sda/queue/add_random 0
 
     # Setup runtime blkio
     # value for group_idle is us

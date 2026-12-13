@@ -1,3 +1,10 @@
+# About Phone Specs (ArrowOS-HK Extended)
+ro.ext.processor=Qualcomm Snapdragon 680
+ro.ext.battery=5000 mAh
+ro.ext.camera.rear=50,2
+ro.ext.camera.front=5
+ro.ext.model=220333QAG
+
 # Bluetooth
 persist.bluetooth.disableabsvol=true
 persist.sys.btstack.absvolfeature=false

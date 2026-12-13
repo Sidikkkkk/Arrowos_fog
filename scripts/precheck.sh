@@ -143,9 +143,17 @@ grep -q 'TARGET_USE_DOLBY ?= true' device/xiaomi/fog/BoardConfig.mk || fail "Boa
 grep -q 'dolby_framework_compatibility_matrix.xml' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing Dolby VINTF framework compatibility matrix"
 grep -q 'media_codecs_dolby_audio.xml' device/xiaomi/fog/configs/media/media_codecs.xml || fail "media_codecs.xml missing media_codecs_dolby_audio.xml"
 grep -q 'ro.surface_flinger.supports_background_blur=1' device/xiaomi/fog/configs/props/vendor.prop || fail "vendor.prop missing background blur prop"
+grep -q 'ro.ext.processor=' device/xiaomi/fog/configs/props/system.prop || fail "system.prop missing ro.ext.processor"
+grep -q 'ro.ext.battery=' device/xiaomi/fog/configs/props/system.prop || fail "system.prop missing ro.ext.battery"
+grep -q 'ro.ext.camera.rear=' device/xiaomi/fog/configs/props/system.prop || fail "system.prop missing ro.ext.camera.rear"
+grep -q 'ro.ext.model=' device/xiaomi/fog/configs/props/system.prop || fail "system.prop missing ro.ext.model"
+grep -q 'vendor_sysfs_graphics' device/xiaomi/fog/sepolicy/vendor/platform_app.te || fail "platform_app.te missing vendor_sysfs_graphics for FPS info"
+grep -q 'sde-crtc-0/measured_fps' device/xiaomi/fog/rootdir/etc/init.target.rc || fail "init.target.rc missing measured_fps permissions"
+grep -q 'sched_boost 0' device/xiaomi/fog/rootdir/etc/init.qcom.power.rc || fail "init.qcom.power.rc missing post-boot sched_boost reset"
+[[ -s "device/xiaomi/fog/overlay/SettingsFog/res/drawable-nodpi/hk_about_device_image.png" ]] || fail "Missing Redmi 10C hk_about_device_image.png overlay"
 grep -q 'zramsize=4294967296' device/xiaomi/fog/rootdir/etc/fstab.zram || fail "fstab.zram missing 4GB ZRAM size"
 grep -q 'comp_algorithm lz4' device/xiaomi/fog/rootdir/etc/init.target.rc || fail "init.target.rc missing LZ4 ZRAM comp_algorithm"
-pass "All ArrowOS-HK device tree, Dolby, Blur, and 4GB RAM invariants passed"
+pass "All ArrowOS-HK device tree, Dolby, Blur, About Phone, FPS, and 4GB RAM invariants passed"
 
 # 7. Optional live remote check (uses raw.githubusercontent.com / git ls-remote to avoid API rate limits)
 if [[ "$ONLINE" == "1" ]]; then
