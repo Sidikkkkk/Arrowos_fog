@@ -114,6 +114,7 @@ grep -q 'device/qcom/sepolicy_vndr-legacy-um/SEPolicy.mk' device/xiaomi/fog/Boar
 grep -q 'device/xiaomi/fog-kernel/vendor-modules' device/xiaomi/fog/device.mk || fail "device.mk missing prebuilt vendor-modules copy"
 grep -q 'phone-xhdpi-4096-dalvik-heap.mk' device/xiaomi/fog/device.mk || fail "device.mk missing 4GB Dalvik heap config"
 grep -q 'libqti-perfd-client' device/xiaomi/fog/device.mk || fail "device.mk missing libqti-perfd-client (required by FPC fingerprint HAL)"
+! grep -q 'hidl_defaults' device/xiaomi/fog/libqti-perfd-client/Android.bp || fail "libqti-perfd-client/Android.bp references nonexistent hidl_defaults"
 grep -q 'AntHalService' device/xiaomi/fog/device.mk || fail "device.mk missing AntHalService"
 ! grep -q 'AntHalService-Soong' device/xiaomi/fog/device.mk || fail "device.mk still has Lineage-only AntHalService-Soong"
 ! grep -rnI -E 'vendor/lineage|lineage_fog|LineageSDKFog|ApertureFog' device/xiaomi/fog/ || fail "Found stale Lineage references in device/xiaomi/fog"
