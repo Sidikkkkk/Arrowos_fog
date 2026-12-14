@@ -201,14 +201,9 @@ PRODUCT_PACKAGES += \
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.location.gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.location.gps.xml
 
-# Camera (MIUICamera Leica 5.0 by default; fallback to CameraGo when disabled)
-TARGET_USE_MIUICAMERA ?= true
-ifeq ($(strip $(TARGET_USE_MIUICAMERA)),true)
-$(call inherit-product-if-exists, vendor/xiaomi/camera/miuicamera.mk)
-else
+# CameraGo
 PRODUCT_PACKAGES += \
     CameraGo
-endif
 
 # Health
 PRODUCT_PACKAGES += \

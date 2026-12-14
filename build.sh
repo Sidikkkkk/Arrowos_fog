@@ -15,7 +15,6 @@ BUILD_VARIANT="${BUILD_VARIANT:-user}"            # user | userdebug | eng
 BUILD_TARGET="${BUILD_TARGET:-bacon}"             # bacon | otapackage
 ARROW_GAPPS="${ARROW_GAPPS:-false}"               # false = Vanilla, true = GApps
 TARGET_USE_DOLBY="${TARGET_USE_DOLBY:-true}"      # true = include vendor/lunaris/dolby (SW DAP headset-safe)
-TARGET_USE_MIUICAMERA="${TARGET_USE_MIUICAMERA:-true}" # true = include MIUICamera Leica 5.0 (SM6225)
 DEVICE_MAINTAINER="${DEVICE_MAINTAINER:-Sidikkkkk}"
 DEVICE_MAINTAINER_LINK="${DEVICE_MAINTAINER_LINK:-https://github.com/Sidikkkkk}"
 
@@ -87,7 +86,6 @@ log "  ARROW_BRANCH     = ${ARROW_BRANCH}"
 log "  LUNCH TARGET     = arrow_fog-${BUILD_VARIANT}"
 log "  ARROW_GAPPS      = ${ARROW_GAPPS}"
 log "  TARGET_USE_DOLBY = ${TARGET_USE_DOLBY}"
-log "  MIUICAMERA       = ${TARGET_USE_MIUICAMERA}"
 log "  SERVERHIVE_MODE  = ${IS_SERVERHIVE} (SYNC_JOBS=${SYNC_JOBS:-auto}, BUILD_JOBS=${BUILD_JOBS:-auto})"
 log "  _JAVA_OPTIONS    = ${_JAVA_OPTIONS}"
 
@@ -149,35 +147,13 @@ log "Installing adapted ArrowOS-HK device tree -> device/xiaomi/fog..."
 mkdir -p "${ROM_DIR}/device/xiaomi/fog"
 rsync -a --delete "${SCRIPT_DIR}/device/xiaomi/fog/" "${ROM_DIR}/device/xiaomi/fog/"
 
-# Step 2b: Prepare MIUICamera Leica 5.0 (auto-clone even under SKIP_SYNC=1, join split APK, fix trailing newline)
-if [[ "$TARGET_USE_MIUICAMERA" == "true" ]]; then
-    MIUI_CAM_DIR="${ROM_DIR}/vendor/xiaomi/camera"
-    if [[ ! -d "$MIUI_CAM_DIR" ]]; then
-        log "Cloning MIUICamera Leica 5.0 (uvite-sm6225) -> vendor/xiaomi/camera..."
-        git clone --depth=1 -b uvite-sm6225 \
-            https://gitlab.com/Romeo13card/proprietary_vendor_xiaomi_camera.git \
-            "$MIUI_CAM_DIR"
-    fi
-    MIUI_APK="${MIUI_CAM_DIR}/proprietary/system/priv-app/MiuiCamera/MiuiCamera.apk"
-    if [[ ! -s "$MIUI_APK" ]] && ls "${MIUI_APK}.part"* >/dev/null 2>&1; then
-        log "Assembling split MiuiCamera.apk from .part* chunks..."
-        cat "${MIUI_APK}.part"* > "${MIUI_APK}.tmp"
-        python3 -c 'import sys, zipfile; z = zipfile.ZipFile(sys.argv[1]); assert "AndroidManifest.xml" in z.namelist()' "${MIUI_APK}.tmp"
-        mv -f "${MIUI_APK}.tmp" "$MIUI_APK"
-        log "Assembled MiuiCamera.apk ($(du -h "$MIUI_APK" | awk "{print \$1}"))"
-    fi
-    MIUI_PROP="${MIUI_CAM_DIR}/configs/properties/system.prop"
-    if [[ -f "$MIUI_PROP" ]] && [[ -n "$(tail -c 1 "$MIUI_PROP" 2>/dev/null || true)" ]]; then
-        printf '\n' >> "$MIUI_PROP"
-    fi
-fi
-
-# Step 3: Remove conflicting Pixel kernel headers & unused hardware/xiaomi/vibrator
+# Step 3: Remove conflicting Pixel kernel headers & unused directories (including stale MIUICamera)
 if [[ -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp" ]]; then
     log "Removing conflicting hardware/google/pixel/kernel_headers/Android.bp..."
     rm -f "${ROM_DIR}/hardware/google/pixel/kernel_headers/Android.bp"
 fi
 for unused_dir in \
+    vendor/xiaomi/camera \
     hardware/xiaomi/vibrator \
     hardware/xiaomi/megvii \
     hardware/xiaomi/hidl/powershare \
@@ -192,9 +168,6 @@ done
 REQ_DIRS=("device/xiaomi/fog" "vendor/xiaomi/fog" "device/xiaomi/fog-kernel" "hardware/xiaomi")
 if [[ "$TARGET_USE_DOLBY" == "true" ]]; then
     REQ_DIRS+=("vendor/lunaris/dolby")
-fi
-if [[ "$TARGET_USE_MIUICAMERA" == "true" ]]; then
-    REQ_DIRS+=("vendor/xiaomi/camera")
 fi
 for req_dir in "${REQ_DIRS[@]}"; do
     if [[ ! -d "${ROM_DIR}/${req_dir}" ]]; then
@@ -217,7 +190,6 @@ fi
 # Step 5: Export ArrowOS-HK flags & compile
 export ARROW_GAPPS
 export TARGET_USE_DOLBY
-export TARGET_USE_MIUICAMERA
 export DEVICE_MAINTAINER
 export DEVICE_MAINTAINER_LINK
 export TZ="${TZ:-Asia/Jakarta}"
