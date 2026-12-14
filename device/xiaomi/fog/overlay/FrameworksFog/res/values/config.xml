@@ -537,6 +537,15 @@
         <item>"/system/bin/surfaceflinger"</item>
     </string-array>
 
+    <!-- Pin Launcher in RAM to prevent home-screen redraws after heavy games/emulators -->
+    <bool name="config_pinnerHomeApp">true</bool>
+
+    <!-- Tuned for 4GB RAM (overrides ArrowOS 48 default to reduce ZRAM thrashing) -->
+    <integer name="config_customizedMaxCachedProcesses">32</integer>
+
+    <!-- Lighter Recents/Overview snapshots on Adreno 610 + 720p display -->
+    <item format="float" type="dimen" name="config_fullTaskSnapshotScale">0.7</item>
+
     <!-- Whether a software navigation bar should be shown. NOTE: in the future this may be
          autodetected from the Configuration. -->
     <bool name="config_showNavigationBar">true</bool>

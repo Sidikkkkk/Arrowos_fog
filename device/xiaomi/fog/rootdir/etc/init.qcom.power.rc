@@ -34,15 +34,22 @@ on property:sys.boot_completed=1
 
     # End boot-time sched_boost so idle tasks stay on LITTLE cores (cooler & better battery)
     write /proc/sys/kernel/sched_boost 0
+    # Disable unused kernel scheduler statistics overhead
+    write /proc/sys/kernel/sched_schedstats 0
 
     # Balanced VM & ZRAM tuning for 4GB RAM multitasking (low overhead, stays cool)
     write /proc/sys/vm/dirty_expire_centisecs 3000
     write /proc/sys/vm/dirty_ratio 15
     write /proc/sys/vm/dirty_background_ratio 5
     write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/stat_interval 10
     write /proc/sys/vm/swappiness 100
     write /proc/sys/vm/vfs_cache_pressure 80
     write /proc/sys/vm/watermark_scale_factor 25
+
+    # Low-latency TCP tuning (snappier browsing & online gaming)
+    write /proc/sys/net/ipv4/tcp_fastopen 3
+    write /proc/sys/net/ipv4/tcp_ecn 1
 
     # Block layer tuning: discard chunk size up to 128MB
     # Otherwise, contiguous discards can be merged
@@ -69,6 +76,7 @@ on property:sys.boot_completed=1
     
     # Setup final cpu.uclamp.min (keep active UI/top-app responsive without staying stuck on A53)
     write /dev/cpuctl/top-app/cpu.uclamp.min 10.00
+    write /dev/cpuctl/top-app/cpu.uclamp.latency_sensitive 1
     write /dev/cpuctl/foreground/cpu.uclamp.min 5.00
     write /dev/cpuctl/system/cpu.uclamp.min 0.00
 
@@ -89,11 +97,15 @@ on property:sys.boot_completed=1
     write /dev/cpuctl/rt/cpu.shares 20480
     write /dev/cpuctl/top-app/cpu.shares 20480
 
-    # Runtime fs tuning (low I/O accounting overhead on UFS 2.2)
+    # Runtime fs tuning (low I/O accounting overhead on UFS 2.2 LUNs)
     write /sys/block/sda/queue/nr_requests 128
     write /sys/block/sda/queue/read_ahead_kb 128
     write /sys/block/sda/queue/iostats 0
     write /sys/block/sda/queue/add_random 0
+    write /sys/block/sde/queue/nr_requests 128
+    write /sys/block/sde/queue/read_ahead_kb 128
+    write /sys/block/sde/queue/iostats 0
+    write /sys/block/sde/queue/add_random 0
 
     # Setup runtime blkio
     # value for group_idle is us
