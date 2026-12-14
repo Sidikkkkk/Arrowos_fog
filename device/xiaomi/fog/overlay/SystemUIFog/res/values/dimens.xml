@@ -40,4 +40,7 @@
 
     <!-- Height of the status bar header bar when on Keyguard -->
     <dimen name="status_bar_header_height_keyguard">@*android:dimen/status_bar_height_portrait</dimen>
+
+    <!-- Lightweight system blur radius for Adreno 610 (default 84px is too heavy at 60Hz) -->
+    <dimen name="max_window_blur_radius">24px</dimen>
 </resources>

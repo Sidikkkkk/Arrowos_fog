@@ -250,8 +250,9 @@
       "Path": "/dev/cpuctl/top-app/cpu.uclamp.min",
       "Values": [
         "76.50",
+        "35.00",
         "20.00",
-        "1.00"
+        "10.00"
       ],
       "ResetOnInit": true
     },
@@ -354,44 +355,50 @@
     {
       "PowerHint": "INTERACTION",
       "Node": "CPULittleClusterMinFreq",
-      "Duration": 200,
-      "Value": "1516800"
+      "Duration": 250,
+      "Value": "1804800"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBigClusterMinFreq",
-      "Duration": 150,
-      "Value": "1056000"
+      "Duration": 250,
+      "Value": "1344000"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "TAUClampBoost",
-      "Duration": 150,
-      "Value": "20.00"
+      "Duration": 250,
+      "Value": "35.00"
+    },
+    {
+      "PowerHint": "INTERACTION",
+      "Node": "GPUMinFreq",
+      "Duration": 250,
+      "Value": "4"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBWHystTriggerCount",
-      "Duration": 200,
+      "Duration": 250,
       "Value": "2"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBWHystLength",
-      "Duration": 200,
+      "Duration": 250,
       "Value": "5"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBWHistMemory",
-      "Duration": 200,
+      "Duration": 250,
       "Value": "10"
     },
     {
       "PowerHint": "INTERACTION",
       "Node": "CPUBWMinFreq",
-      "Duration": 200,
-      "Value": "7759"
+      "Duration": 250,
+      "Value": "11863"
     },
     {
       "PowerHint": "INTERACTIVE",
@@ -420,91 +427,91 @@
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBigClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "2400000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "BGUClampMaxBoost",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "51.20"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "Dex2oatUClampMaxBoost",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "60.50"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "TAUClampBoost",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "76.50"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "FGUClampBoost",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "15.90"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPULittleClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "1900800"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWHystTriggerCount",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "1"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWHystLength",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "0"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWHistMemory",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "5"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "CPUBWMinFreq",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "11863"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "GPUForceClkOn",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "1"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "GPUForceRailOn",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "1"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "GPUIdleTimer",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "10000"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "DDRLittleClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "15960"
     },
     {
       "PowerHint": "LAUNCH",
       "Node": "DDRBigClusterMinFreq",
-      "Duration": 1500,
+      "Duration": 2500,
       "Value": "15960"
     },
     {

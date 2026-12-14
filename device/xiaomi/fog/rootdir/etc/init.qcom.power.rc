@@ -55,9 +55,11 @@ on property:sys.boot_completed=1
     write /sys/devices/platform/soc/soc:qcom,cpu4-cpu-ddr-latfloor/devfreq/soc:qcom,cpu4-cpu-ddr-latfloor/governor "compute"
     write /sys/devices/platform/soc/soc:qcom,cpu4-cpu-ddr-latfloor/devfreq/soc:qcom,cpu4-cpu-ddr-latfloor/polling_interval 10
 
-    # Configure schedutil rate limits times
+    # Configure schedutil rate limits & hispeed load for responsive UI ramp-up
     write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/up_rate_limit_us 500
     write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu0/cpufreq/schedutil/hispeed_load 80
+    write /sys/devices/system/cpu/cpu4/cpufreq/schedutil/hispeed_load 80
 
     # Enable powersaving
     write /sys/module/lpm_levels/parameters/sleep_disabled 0
@@ -65,9 +67,9 @@ on property:sys.boot_completed=1
     # Enable UFS powersaving
     write /sys/devices/platform/soc/4804000.ufshc/clkgate_enable 1
     
-    # Setup final cpu.uclamp.min
-    write /dev/cpuctl/top-app/cpu.uclamp.min 0.00
-    write /dev/cpuctl/foreground/cpu.uclamp.min 0.00
+    # Setup final cpu.uclamp.min (keep active UI/top-app responsive without staying stuck on A53)
+    write /dev/cpuctl/top-app/cpu.uclamp.min 10.00
+    write /dev/cpuctl/foreground/cpu.uclamp.min 5.00
     write /dev/cpuctl/system/cpu.uclamp.min 0.00
 
     # Set uclamp.max for some groups, which could indicate cpu importance used in scheduling
@@ -89,6 +91,7 @@ on property:sys.boot_completed=1
 
     # Runtime fs tuning (low I/O accounting overhead on UFS 2.2)
     write /sys/block/sda/queue/nr_requests 128
+    write /sys/block/sda/queue/read_ahead_kb 128
     write /sys/block/sda/queue/iostats 0
     write /sys/block/sda/queue/add_random 0
 
