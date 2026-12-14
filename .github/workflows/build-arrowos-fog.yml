@@ -33,6 +33,11 @@ on:
         required: true
         default: true
         type: boolean
+      use_miuicamera:
+        description: "Include MIUICamera Leica 5.0 (SM6225)"
+        required: true
+        default: true
+        type: boolean
       clean_build:
         description: "Run m clean before compiling"
         required: false
@@ -111,6 +116,7 @@ jobs:
           BUILD_VARIANT: ${{ inputs.build_variant }}
           ARROW_GAPPS: ${{ inputs.arrow_gapps }}
           TARGET_USE_DOLBY: ${{ inputs.use_dolby }}
+          TARGET_USE_MIUICAMERA: ${{ inputs.use_miuicamera }}
           CLEAN_BUILD: ${{ inputs.clean_build && '1' || '0' }}
           ROM_DIR: ${{ env.ROM_DIR || '/mnt/arrow-13.1_ext' }}
         run: |

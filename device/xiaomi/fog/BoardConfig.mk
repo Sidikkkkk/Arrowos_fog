@@ -211,6 +211,16 @@ TARGET_SYSTEM_PROP += $(DEVICE_PATH)/configs/props/system.prop
 TARGET_SYSTEM_EXT_PROP += $(DEVICE_PATH)/configs/props/system_ext.prop
 TARGET_VENDOR_PROP += $(DEVICE_PATH)/configs/props/vendor.prop
 
+# MIUICamera properties (guard against duplicate inclusion if miuicamera.mk already appended it)
+TARGET_USE_MIUICAMERA ?= true
+ifeq ($(strip $(TARGET_USE_MIUICAMERA)),true)
+ifneq ($(wildcard vendor/xiaomi/camera/configs/properties/system.prop),)
+ifeq ($(filter vendor/xiaomi/camera/configs/properties/system.prop,$(TARGET_SYSTEM_PROP)),)
+TARGET_SYSTEM_PROP += vendor/xiaomi/camera/configs/properties/system.prop
+endif
+endif
+endif
+
 # Recovery
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.qcom
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"

@@ -11,9 +11,8 @@ persist.sys.btstack.absvolfeature=false
 persist.vendor.bt.a2dp.absvolfeature=false
 vendor.bluetooth.soc=cherokee
 
-# Camera
+# Camera (privapp/aux camera props are provided by vendor/xiaomi/camera/configs/properties/system.prop)
 camera.disable_zsl_mode=true
-persist.vendor.camera.privapp.list=com.android.camera,com.android.camera2,com.google.android.apps.cameralite
 
 # Charger
 ro.charger.disable_init_blank=true

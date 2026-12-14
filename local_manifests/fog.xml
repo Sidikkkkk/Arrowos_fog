@@ -11,6 +11,7 @@
   -->
 
   <remote name="fog-github" fetch="https://github.com" />
+  <remote name="fog-gitlab" fetch="https://gitlab.com" />
 
   <!-- Adapted Device Tree (uncomment if hosted in a standalone repo) -->
   <!--
@@ -40,5 +41,12 @@
            name="LineageOS/android_hardware_xiaomi"
            remote="fog-github"
            revision="lineage-20"
+           clone-depth="1" />
+
+  <!-- MIUI Camera Leica 5.0 (SM6225 / fog, targetSdk 33) -->
+  <project path="vendor/xiaomi/camera"
+           name="Romeo13card/proprietary_vendor_xiaomi_camera"
+           remote="fog-gitlab"
+           revision="uvite-sm6225"
            clone-depth="1" />
 </manifest>

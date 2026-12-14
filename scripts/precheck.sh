@@ -134,6 +134,9 @@ sysprop = pathlib.Path("device/xiaomi/fog/configs/props/system.prop").read_text(
 if "ro.launcher.blur.appLaunch=" in sysprop:
     print("ERROR: ro.launcher.blur.appLaunch in system.prop conflicts with vendor/arrow/config/props.mk", file=sys.stderr)
     sys.exit(1)
+if "persist.vendor.camera.privapp.list=" in sysprop:
+    print("ERROR: persist.vendor.camera.privapp.list in system.prop conflicts with vendor/xiaomi/camera/configs/properties/system.prop", file=sys.stderr)
+    sys.exit(1)
 ae_root = ET.parse("device/xiaomi/fog/configs/audio/audio_effects.xml").getroot()
 ns = {"a": "http://schemas.android.com/audio/audio_effects_conf/v2_0"}
 lib_paths = {el.attrib.get("path", "") for el in ae_root.findall(".//a:library", ns)}
@@ -142,6 +145,10 @@ if "libswdap_v3_6.so" not in lib_paths or "libhwdap_v3_6.so" in lib_paths:
     sys.exit(1)
 PY
 grep -q 'TARGET_USE_DOLBY ?= true' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing TARGET_USE_DOLBY ?= true"
+grep -q 'TARGET_USE_MIUICAMERA ?= true' device/xiaomi/fog/device.mk || fail "device.mk missing TARGET_USE_MIUICAMERA ?= true"
+grep -q 'vendor/xiaomi/camera/miuicamera.mk' device/xiaomi/fog/device.mk || fail "device.mk missing miuicamera.mk inherit"
+grep -q 'vendor/xiaomi/camera' local_manifests/fog.xml || fail "local_manifests/fog.xml missing vendor/xiaomi/camera"
+grep -q 'libmialgoengine' device/xiaomi/fog/sepolicy/vendor/file_contexts || fail "file_contexts missing MIUICam same_process_hal_file labels"
 grep -q 'dolby_framework_compatibility_matrix.xml' device/xiaomi/fog/BoardConfig.mk || fail "BoardConfig.mk missing Dolby VINTF framework compatibility matrix"
 grep -q 'media_codecs_dolby_audio.xml' device/xiaomi/fog/configs/media/media_codecs.xml || fail "media_codecs.xml missing media_codecs_dolby_audio.xml"
 grep -q 'ro.surface_flinger.supports_background_blur=1' device/xiaomi/fog/configs/props/vendor.prop || fail "vendor.prop missing background blur prop"
