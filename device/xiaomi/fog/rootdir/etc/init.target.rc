@@ -102,10 +102,18 @@ on boot
     chown system system /sys/bus/platform/devices/soc:fpc1020/wakeup_enable
     chown system system /sys/bus/platform/devices/soc:fpc1020/modalias
     chown system system /sys/bus/platform/devices/soc:fpc1020/compatible_all
+    chown system system /sys/bus/platform/devices/soc:fpc1020/device_prepare
+    chown system system /sys/bus/platform/devices/soc:fpc1020/fingerdown_wait
+    chown system system /sys/bus/platform/devices/soc:fpc1020/power_cfg
+    chown system system /sys/bus/platform/devices/soc:fpc1020/request_vreg
     chmod 0660 /sys/bus/platform/devices/soc:fpc1020/irq
     chmod 0660 /sys/bus/platform/devices/soc:fpc1020/wakeup_enable
     chmod 0660 /sys/bus/platform/devices/soc:fpc1020/modalias
     chmod 0660 /sys/bus/platform/devices/soc:fpc1020/compatible_all
+    chmod 0660 /sys/bus/platform/devices/soc:fpc1020/device_prepare
+    chmod 0660 /sys/bus/platform/devices/soc:fpc1020/fingerdown_wait
+    chmod 0660 /sys/bus/platform/devices/soc:fpc1020/power_cfg
+    chmod 0660 /sys/bus/platform/devices/soc:fpc1020/request_vreg
 
     chmod 0777 /dev/silead_fp
 
